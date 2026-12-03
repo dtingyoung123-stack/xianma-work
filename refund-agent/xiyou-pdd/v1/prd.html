@@ -1,0 +1,998 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>喜佑拼多多退款 PRD V1.2</title><style>
+    :root {
+      --brand: #D9353F;
+      --brand-dark: #B72832;
+      --brand-soft: #FFF2F3;
+      --ink: #1D232B;
+      --text: #343B45;
+      --muted: #737D8B;
+      --line: #E1E5EA;
+      --surface: #FFFFFF;
+      --canvas: #F5F7FA;
+      --success: #16794C;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--text);
+      background: var(--canvas);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    button, select, a { font: inherit; }
+    .doc-header {
+      position: sticky;
+      z-index: 20;
+      top: 0;
+      display: flex;
+      min-height: 64px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 10px 24px;
+      background: rgba(255,255,255,.97);
+      border-bottom: 1px solid var(--line);
+    }
+    .doc-title { min-width: 0; }
+    .doc-title strong { display: block; color: var(--ink); font-size: 15px; }
+    .doc-title span { display: block; margin-top: 4px; color: var(--muted); font-size: 11px; }
+    .status { color: var(--success); font-weight: 650; }
+    .actions { display: flex; flex: none; align-items: center; gap: 8px; }
+    .action {
+      display: inline-flex;
+      min-height: 34px;
+      align-items: center;
+      justify-content: center;
+      padding: 0 12px;
+      color: var(--text);
+      text-decoration: none;
+      white-space: nowrap;
+      background: #FFFFFF;
+      border: 1px solid #CBD1D8;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .action:hover { color: var(--brand-dark); border-color: var(--brand); }
+    .action.primary { color: #FFFFFF; background: var(--brand); border-color: var(--brand); }
+    .action.primary:hover { color: #FFFFFF; background: var(--brand-dark); }
+    .action:focus-visible, .doc-link:focus-visible, .mobile-doc-select:focus-visible {
+      outline: 2px solid var(--brand);
+      outline-offset: 2px;
+    }
+    .mobile-picker { display: none; padding: 10px 16px; background: #FFFFFF; border-bottom: 1px solid var(--line); }
+    .mobile-doc-select { width: 100%; height: 38px; padding: 0 10px; border: 1px solid #CBD1D8; border-radius: 6px; background: #FFFFFF; }
+    .layout {
+      display: grid;
+      grid-template-columns: 272px minmax(0, 1fr);
+      width: min(1480px, 100%);
+      min-height: calc(100vh - 64px);
+      margin: 0 auto;
+    }
+    .sidebar {
+      position: sticky;
+      top: 64px;
+      height: calc(100vh - 64px);
+      overflow-y: auto;
+      padding: 20px 16px 28px;
+      background: #FFFFFF;
+      border-right: 1px solid var(--line);
+    }
+    .sidebar-title {
+      margin: 0 8px 9px;
+      color: #8A93A0;
+      font-size: 11px;
+      font-weight: 750;
+    }
+    .doc-list, .toc-list { display: grid; gap: 3px; }
+    .doc-link {
+      width: 100%;
+      min-height: 34px;
+      padding: 7px 10px;
+      overflow: hidden;
+      color: #4D5663;
+      text-align: left;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      background: transparent;
+      border: 0;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .doc-link:hover { color: var(--ink); background: #F2F4F7; }
+    .doc-link.active { color: var(--brand-dark); font-weight: 700; background: var(--brand-soft); }
+    .divider { height: 1px; margin: 18px 8px; background: var(--line); }
+    .toc-link {
+      display: block;
+      padding: 5px 10px;
+      overflow: hidden;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.35;
+      text-decoration: none;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      border-left: 2px solid transparent;
+    }
+    .toc-link.level-3 { padding-left: 22px; }
+    .toc-link:hover { color: var(--brand-dark); border-left-color: var(--brand); }
+    .content-wrap { min-width: 0; padding: 28px clamp(20px, 4vw, 64px) 64px; }
+    .source-note {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      max-width: 980px;
+      margin: 0 auto 18px;
+      padding: 10px 12px;
+      color: #6F363C;
+      background: var(--brand-soft);
+      border-left: 3px solid var(--brand);
+      font-size: 12px;
+      line-height: 1.6;
+    }
+    .markdown-body {
+      max-width: 980px;
+      min-height: 70vh;
+      margin: 0 auto;
+      padding: 36px clamp(22px, 5vw, 64px) 56px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: 0 8px 22px rgba(26,32,44,.06);
+    }
+    .markdown-body h1, .markdown-body h2, .markdown-body h3, .markdown-body h4 { color: var(--ink); scroll-margin-top: 82px; }
+    .markdown-body h1 { margin: 0 0 28px; padding-bottom: 16px; border-bottom: 2px solid var(--brand); font-size: 28px; line-height: 1.35; }
+    .markdown-body h2 { margin: 40px 0 16px; padding-bottom: 8px; border-bottom: 1px solid var(--line); font-size: 21px; }
+    .markdown-body h3 { margin: 28px 0 12px; font-size: 17px; }
+    .markdown-body h4 { margin: 22px 0 10px; font-size: 15px; }
+    .markdown-body p, .markdown-body li { font-size: 14px; line-height: 1.85; }
+    .markdown-body ul, .markdown-body ol { padding-left: 24px; }
+    .markdown-body a { color: #B72832; text-underline-offset: 3px; }
+    .markdown-body strong { color: #222831; }
+    .markdown-body blockquote { margin: 16px 0; padding: 10px 16px; color: #596270; background: #F7F8FA; border-left: 3px solid #AEB6C2; }
+    .markdown-body code { padding: 2px 5px; color: #922B35; background: #F8EDEF; border-radius: 4px; font-family: Consolas, "SFMono-Regular", monospace; }
+    .markdown-body pre { overflow-x: auto; padding: 16px; color: #ECF0F4; background: #20262E; border-radius: 6px; }
+    .markdown-body pre code { padding: 0; color: inherit; background: transparent; }
+    .table-wrap { overflow-x: auto; margin: 16px 0 24px; border: 1px solid var(--line); border-radius: 6px; }
+    .markdown-body table { width: 100%; min-width: 660px; border-collapse: collapse; }
+    .markdown-body th, .markdown-body td { padding: 10px 12px; border-bottom: 1px solid var(--line); font-size: 13px; line-height: 1.55; text-align: left; vertical-align: top; }
+    .markdown-body th { color: #303742; background: #F3F5F7; font-weight: 700; }
+    .markdown-body tr:last-child td { border-bottom: 0; }
+    .loading, .error { padding: 80px 16px; color: var(--muted); text-align: center; }
+    .error strong { display: block; margin-bottom: 8px; color: var(--brand-dark); }
+    @media (max-width: 900px) {
+      .doc-header { position: static; align-items: flex-start; flex-direction: column; padding: 12px 16px; }
+      .actions { width: 100%; overflow-x: auto; }
+      .action { min-height: 36px; }
+      .mobile-picker { display: block; }
+      .layout { display: block; min-height: 0; }
+      .sidebar { display: none; }
+      .content-wrap { padding: 16px 12px 36px; }
+      .markdown-body { padding: 26px 18px 40px; border-radius: 6px; }
+      .markdown-body h1 { font-size: 23px; }
+      .markdown-body h2 { font-size: 19px; }
+    }
+    @media print {
+      .doc-header, .mobile-picker, .sidebar, .source-note { display: none !important; }
+      .layout { display: block; }
+      .content-wrap { padding: 0; }
+      .markdown-body { max-width: none; padding: 0; border: 0; box-shadow: none; }
+    }
+  
+.layout{width:80%;grid-template-columns:220px minmax(0,1fr)}.sidebar{top:0;height:100vh}.content-wrap{padding:24px 0 48px 24px}.doc-title-row{display:flex;gap:16px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}.doc-title-row h1{flex:1;min-width:220px}.export-btn{padding:8px 16px;border:1px solid var(--line);border-radius:6px;background:white;color:var(--text);box-shadow:0 1px 3px #0001;cursor:pointer;white-space:nowrap}.export-btn:hover{background:var(--brand);color:white}.markdown-body img{max-width:100%;height:auto}.markdown-body{overflow-wrap:anywhere}#export-status{font-size:12px;color:var(--brand-dark)}@media(max-width:900px){.layout{width:96%}.content-wrap{padding:16px 0}.doc-title-row h1{min-width:0;flex-basis:100%}}@media print{.export-btn,#export-status{display:none}.layout{width:100%}}
+/* Match the existing work PRD directory cards. */
+.layout{width:80%;grid-template-columns:270px minmax(0,1fr);gap:24px;padding:24px 0 54px;align-items:start;min-height:100vh}
+.sidebar{position:sticky;top:24px;height:auto;max-height:calc(100vh - 48px);overflow:auto;padding:16px 10px 18px;border:1px solid var(--line);border-radius:6px;background:#fff;scrollbar-width:thin}
+.sidebar-title{margin:0;padding:0 10px 10px;color:var(--ink);font-size:14px;font-weight:700}
+.toc-list{margin:0;padding:0;list-style:none;display:block}.toc-list a{display:block;padding:7px 10px;border-left:2px solid transparent;border-radius:0 4px 4px 0;color:#59626E;font-size:13px;line-height:1.45;text-decoration:none;white-space:normal;overflow-wrap:anywhere}.toc-list a:hover{color:var(--ink);background:#F6F7F8}.toc-list a.active{border-left-color:var(--brand);color:var(--brand-dark);background:#FFF1F2;font-weight:700}.toc-list .level-3 a{padding-left:24px;color:#7A838E;font-size:12px}
+.content-wrap{padding:0;min-width:0}.markdown-body{max-width:none;margin:0;padding:38px 44px 60px;border-radius:6px}.markdown-body h2,.markdown-body h3{scroll-margin-top:24px}
+.mobile-toc{display:none;margin-bottom:14px;border:1px solid var(--line);border-radius:6px;background:#fff}.mobile-toc summary{padding:12px 14px;font-weight:700;cursor:pointer}.mobile-toc .toc-list{padding:0 8px 12px;max-height:50vh;overflow:auto}
+@media(max-width:1000px){.layout{width:96%;display:block;padding:18px 0 40px}.sidebar{display:none}.mobile-toc{display:block}.markdown-body{padding:28px}}
+@media(max-width:720px){.layout{padding:12px 0}.markdown-body{padding:22px 16px 36px}}
+@media print{.sidebar,.mobile-toc{display:none!important}.layout{display:block;width:100%;padding:0}.markdown-body{padding:0}}
+.flowchart-panel{margin:18px 0 24px;padding:20px 12px;overflow:auto;border:1px solid var(--line);border-radius:6px;background:#fff}.flowchart-panel svg{display:block;max-width:none!important;margin:0 auto}.flowchart-panel .nodeLabel{font-family:"Microsoft YaHei",sans-serif}@media(max-width:720px){.flowchart-panel{padding:12px 8px}}@media print{.flowchart-panel{overflow:visible}.flowchart-panel svg{max-width:100%!important;height:auto}}
+</style><link rel="stylesheet" href="/_shared/workbench-nav.css"><script src="/_shared/workbench-nav.js" defer></script></head><body><main class="layout"><nav class="sidebar" aria-label="PRD章节目录"><div class="sidebar-title">目录</div><ol class="toc-list" id="toc"></ol></nav><div class="content-wrap"><details class="mobile-toc"><summary>查看文档目录</summary><ol class="toc-list" id="mobile-toc-list"></ol></details><article class="markdown-body"><div class="doc-title-row"><h1>喜佑拼多多退款 Agent 自动化 PRD</h1><button class="export-btn" id="export-md" type="button">⬇ 导出 MD</button></div><p id="export-status" role="status" aria-live="polite"></p>
+<p>产品版本 V1.0 ｜ 文档版本 V1.2 ｜ 2026-12-01 ｜ 待研发评审</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>文档版本</th>
+<th>日期</th>
+<th>变更</th>
+<th>状态</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>V1.0</td>
+<td>2026-12-01</td>
+<td>首版完整模块，覆盖三类退款、跨系统核验、人工交接和开发自测</td>
+<td>待研发评审</td>
+</tr>
+<tr>
+<td>V1.1</td>
+<td>2026-12-01</td>
+<td>补充各操作步骤的客服截图与证据说明</td>
+<td>待研发评审</td>
+</tr>
+<tr>
+<td>V1.2</td>
+<td>2026-12-01</td>
+<td>合入喜佑-拼多多看板，明确趋势、统计口径和验收</td>
+<td>待研发评审</td>
+</tr>
+</tbody>
+</table></div>
+<h2>1. 本期需求与 AI 能力概览及 CHG 索引</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>编号</th>
+<th>模块</th>
+<th>功能点</th>
+<th>变更类型</th>
+<th>AI 能力变化</th>
+<th>预期价值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CHG-01</td>
+<td>调度</td>
+<td>扫描三家店的待处理售后并识别临期</td>
+<td>新增</td>
+<td>工作流自动化</td>
+<td>减少客服逐店巡查</td>
+</tr>
+<tr>
+<td>CHG-02</td>
+<td>未发货仅退款</td>
+<td>钉钉取消发货通知后退款</td>
+<td>新增</td>
+<td>工作流自动化</td>
+<td>减少跨系统操作</td>
+</tr>
+<tr>
+<td>CHG-03</td>
+<td>已发货仅退款</td>
+<td>按物流状态直接退款、创建拦截或转人工</td>
+<td>新增</td>
+<td>工作流自动化</td>
+<td>按物流状态执行有明确规则的售后</td>
+</tr>
+<tr>
+<td>CHG-04</td>
+<td>退货退款</td>
+<td>分阶段同意退货、退款和交接登记</td>
+<td>新增</td>
+<td>工作流自动化</td>
+<td>减少重复审核与操作</td>
+</tr>
+<tr>
+<td>CHG-05</td>
+<td>人工接管</td>
+<td>定向通知、保存已执行动作和结果</td>
+<td>新增</td>
+<td>人工接管</td>
+<td>让客服直接接续处理</td>
+</tr>
+<tr>
+<td>CHG-06</td>
+<td>执行保障</td>
+<td>执行前复核、步骤核验、防重及异常恢复</td>
+<td>新增</td>
+<td>工作流自动化</td>
+<td>防止错误或重复提交</td>
+</tr>
+<tr>
+<td>CHG-07</td>
+<td>运营看板</td>
+<td>喜佑-拼多多只读子看板</td>
+<td>新增</td>
+<td>—</td>
+<td>查看三类售后的业务量与执行结果</td>
+</tr>
+</tbody>
+</table></div>
+<h2>2. 目标、基线与完成标准</h2>
+<p>客服在拼多多售后工作台核对申请、金额和物流，按场景进入钉钉或凯昌班牛处理。V1.0 将明确的判断和操作固化为确定性自动化。喜佑天猫的钉钉通知格式可复用，总部拼多多的调度和恢复设计可供研发参考。喜佑拼多多真实接入与执行能力待联调验证。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>结果</th>
+<th>Agent 完成条件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>未发货或已发货自动退款</td>
+<td>所需前置步骤已核验，拼多多确认该售后退款成功</td>
+</tr>
+<tr>
+<td>同意退货</td>
+<td>拼多多确认同意退货成功，该阶段结束，后续处理按退款阶段重新判定</td>
+</tr>
+<tr>
+<td>退款前转人工</td>
+<td>钉钉转人工通知发送成功，记录已交接，客服接管后续处理</td>
+</tr>
+<tr>
+<td>退货退款成功后转人工登记</td>
+<td><strong>拼多多确认退款成功且钉钉转人工通知发送成功，Agent 任务完成</strong>。客服继续人工登记退货工单</td>
+</tr>
+<tr>
+<td>外部结果未知或通知失败</td>
+<td>保留已核验结果和当前断点，按第 7 节核查与恢复</td>
+</tr>
+</tbody>
+</table></div>
+<p>通过开发自测核对规则命中、前置动作、实际平台结果和重复提交次数。运营可按售后单核对自动退款成功、已交接与通知异常记录。现阶段暂无可靠人工处理耗时基线。</p>
+<h2>3. 范围与角色</h2>
+<ul>
+<li>店铺范围为 semal海外旗舰店、Cuixo海外旗舰店、LUMO海外旗舰店，三家共用一套规则。研发联调逐店核对拼多多店铺 ID 和授权范围。</li>
+<li>涉及拼多多售后工作台、凯昌班牛工单和两个指定钉钉群。产品交付范围为三类售后的自动化、人工接管、执行记录与运营看板。</li>
+<li>Agent 按规则读取授权店铺数据，执行已明确的退款、同意退货、拦截创建及通知。客服处理规则外订单与退货工单登记。管理员配置店铺与群标识、业务权限及暂停恢复。研发负责开发自测、联调和留证。</li>
+</ul>
+<h2>4. 整体场景判断</h2>
+<p>每 30 分钟全天扫描三家店的待处理售后，优先处理平台剩余时间短的售后。售后已关闭或撤销时同步结束。已退款只处理该任务已经产生的后续交接。退款等平台待处理动作尚未完成且距平台截止 <strong>≤2 小时</strong>时优先转人工。已由 Agent 成功退款的登记通知按原步骤继续，退款动作保持成功记录。</p>
+<p>金额门槛统一取<strong>本次申请退款金额</strong>。已发货仅退款表中四类分支均要求申请原因准确等于「其他原因」。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>场景</th>
+<th>判断条件</th>
+<th>后续操作</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>未发货仅退款</td>
+<td>仅退款，拼多多订单状态明确未发货</td>
+<td>发送取消发货消息并 @工单助手 → 核验发送成功 → 退款</td>
+</tr>
+<tr>
+<td>在途未派件或已拒收</td>
+<td>已发货仅退款，物流为在途未派件或已拒收，原因＝其他原因，金额不限</td>
+<td>凯昌班牛创建拦截 → 核验工单创建成功 → 退款</td>
+</tr>
+<tr>
+<td>派件中或到驿站</td>
+<td>已发货仅退款，物流为派件中或到驿站，原因＝其他原因</td>
+<td>创建拦截 → 核验工单创建成功 → 转人工</td>
+</tr>
+<tr>
+<td>已签收</td>
+<td>已发货仅退款，物流已签收，原因＝其他原因，金额＜50 元</td>
+<td>退款</td>
+</tr>
+<tr>
+<td>已退回</td>
+<td>已发货仅退款，物流已退回，原因＝其他原因，金额不限</td>
+<td>退款</td>
+</tr>
+<tr>
+<td>同意退货</td>
+<td>退货退款处于买家申请退货阶段，原因＝其他原因或不想要了，金额＜1,000 元</td>
+<td>同意退货 → 进入后续退货流程</td>
+</tr>
+<tr>
+<td>退货后退款</td>
+<td>买家已寄出且有退货物流轨迹，原因＝其他原因或不想要了，金额＜1,000 元</td>
+<td>退款 → 核验退款成功 → 钉钉通知人工登记 → 发送成功后 Agent 完成</td>
+</tr>
+<tr>
+<td>转人工</td>
+<td>已签收金额≥50 元、退货退款任一处理阶段金额≥1,000 元、进入应处理阶段但未命中规则、信息无法确认、临期或异常</td>
+<td>记录原因和既有动作 → 钉钉通知指定客服</td>
+</tr>
+</tbody>
+</table></div>
+<pre><code class="language-mermaid">flowchart TD
+    A[&quot;全天每 30 分钟扫描授权店铺&quot;] --&gt; B{&quot;有符合处理入口的售后？&quot;}
+    B --&gt;|无| Z[&quot;记录扫描结果&quot;]
+    B --&gt;|有| C[&quot;核对售后当前状态、既有动作和截止时间&quot;]
+    C --&gt; D{&quot;场景判断&quot;}
+    D --&gt;|已结束或当前等待买家操作| E[&quot;同步结束或保留阶段状态&quot;]
+    D --&gt;|临期或规则外| H[&quot;生成转人工交接&quot;]
+    D --&gt;|未发货仅退款| F[&quot;发送取消发货消息并核验&quot;]
+    D --&gt;|拦截后退款| I[&quot;创建拦截工单并核验&quot;]
+    D --&gt;|拦截后转人工| J[&quot;创建拦截工单并核验&quot;]
+    D --&gt;|直接退款或退货后退款| R[&quot;提交退款并核验拼多多结果&quot;]
+    D --&gt;|同意退货| T[&quot;同意退货并核验阶段结果&quot;]
+    F --&gt;|成功| R
+    I --&gt;|成功| R
+    J --&gt;|成功| H
+    F --&gt;|异常| X[&quot;保留断点并按异常规则处理&quot;]
+    I --&gt;|异常| X
+    J --&gt;|异常| X
+    T --&gt;|成功| E
+    T --&gt;|异常| X
+    R --&gt;|仅退款成功| S[&quot;记录 Agent 完成&quot;]
+    R --&gt;|退货退款成功| H
+    R --&gt;|异常| X
+    X --&gt; H
+    H --&gt; N[&quot;发送转人工钉钉通知并核验&quot;]
+    N --&gt;|成功| K[&quot;记录已交接或退款后交接完成&quot;]
+    N --&gt;|失败或结果未知| P[&quot;保留通知断点&quot;]
+</code></pre>
+<h2>5. 具体场景与跨系统操作</h2>
+<h3>5.1 扫描与复核（CHG-01、CHG-06）</h3>
+<p>进入拼多多「售后工作台」，从「待商家处理」打开「查看详情」。校验授权店铺、订单与售后关联，读取售后类型、阶段、申请原因、本次申请退款金额、物流状态、平台处理截止及必要轨迹。对已同意退货且仍在等待买家寄出的售后保留阶段状态，待进入商家可处理状态再判断。买家已寄出而轨迹查无可用结果时按人工兜底处理。已有工单、退款或通知结果时先核查动作记录。</p>
+<p>以下截图来自客服历史操作示例。截图中的订单仅用于定位页面与控件，各图涉及的售后单可能不同。售后状态、金额及截止时间的真实字段映射见第 9 节。</p>
+<p><strong>图 01 售后工作台和待商家处理入口</strong></p>
+<p><img alt="图 01 售后工作台和待商家处理入口" src="PRD截图/01_售后工作台和待商家处理入口.jpg" /></p>
+<p><strong>图 02 售后列表中的查看详情入口</strong></p>
+<p><img alt="图 02 售后列表中的查看详情入口" src="PRD截图/02_售后列表中的查看详情入口.jpg" /></p>
+<h3>5.2 未发货仅退款（CHG-02）</h3>
+<p><strong>第 1 步判断条件</strong>为售后类型＝仅退款且订单明确未发货。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>步骤</th>
+<th>入口与输入</th>
+<th>动作及成功核验</th>
+<th>异常恢复与证据</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2. 发送取消发货消息</td>
+<td>钉钉「B1先马（夯实）-义乌凯昌售后群Z」，取拼多多订单号</td>
+<td>发送「年月日-订单号 + 空格 +取消发货 @工单助手」，核验目标群、订单号、真实 @ 和消息发送成功</td>
+<td>以钉钉群消息示意和联调发送记录核验；失败或结果未知时停在本步，按第 7 节处理</td>
+</tr>
+<tr>
+<td>3. 退款</td>
+<td>拼多多同一售后详情</td>
+<td>核验第 2 步成功后执行第 5.5 节</td>
+<td>核验信号为群消息发送成功</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>图 03 未发货订单详情示意</strong></p>
+<p><img alt="图 03 未发货订单详情示意" src="PRD截图/03_未发货订单详情示意.jpg" /></p>
+<p><strong>图 04 钉钉取消发货消息操作示意</strong></p>
+<p><img alt="图 04 钉钉取消发货消息操作示意" src="PRD截图/04_钉钉取消发货消息操作示意.jpg" /></p>
+<h3>5.3 已发货仅退款（CHG-03）</h3>
+<p><strong>第 1 步判断条件</strong>为已发货仅退款且申请原因为「其他原因」。按第 4 节判断物流状态与金额。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>分支</th>
+<th>入口与输入</th>
+<th>动作及成功核验</th>
+<th>异常恢复与证据</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>在途未派件、已拒收、派件中、到驿站</td>
+<td>凯昌班牛工作台发起工单入口，使用当前订单及其对应物流信息</td>
+<td>发起对应拦截或拒收指令，核验工单创建成功及与当前订单的关联。在途未派件或已拒收进入退款，派件中或到驿站转人工</td>
+<td>以班牛发起工单与成功创建示意核对；联调确认实际字段、指令映射和可查询凭证。超时先查询原工单，前置结果无法核验交人工</td>
+</tr>
+<tr>
+<td>已签收且申请金额＜50 元，或已退回</td>
+<td>拼多多同一售后详情</td>
+<td>执行第 5.5 节</td>
+<td>以售后详情、物流和退款结果链路核验</td>
+</tr>
+<tr>
+<td>已签收且申请金额≥50 元，或规则外</td>
+<td>钉钉人工接管入口</td>
+<td>执行第 6 节</td>
+<td>保留金额、物流状态和已执行动作</td>
+</tr>
+</tbody>
+</table></div>
+<p>拦截步骤的放行凭证为班牛工单创建成功。平台退款结果单独核验。</p>
+<p><strong>图 05 发货物流详情与运输状态</strong></p>
+<p><img alt="图 05 发货物流详情与运输状态" src="PRD截图/05_发货物流详情与运输状态.jpg" /></p>
+<p><strong>图 06 凯昌班牛工作台的发起工单入口</strong></p>
+<p><img alt="图 06 凯昌班牛工作台的发起工单入口" src="PRD截图/06_凯昌班牛工作台的发起工单入口.jpg" /></p>
+<p><strong>图 07 班牛拦截或拒收工单填写示意</strong></p>
+<p><img alt="图 07 班牛拦截或拒收工单填写示意" src="PRD截图/07_班牛拦截或拒收工单填写示意.jpg" /></p>
+<p><strong>图 08 提交班牛工单示意</strong></p>
+<p><img alt="图 08 提交班牛工单示意" src="PRD截图/08_提交班牛工单示意.jpg" /></p>
+<p><strong>图 09 班牛工单创建成功示意</strong></p>
+<p><img alt="图 09 班牛工单创建成功示意" src="PRD截图/09_班牛工单创建成功示意.jpg" /></p>
+<h3>5.4 退货退款（CHG-04）</h3>
+<p><strong>第 1 步判断条件</strong>为退货退款，申请原因为「其他原因」或「不想要了」，本次申请退款金额＜1,000 元。再核对当前售后阶段。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>分支</th>
+<th>入口与输入</th>
+<th>动作及成功核验</th>
+<th>异常恢复与证据</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>买家申请退货</td>
+<td>拼多多售后详情，读取当前阶段及平台退货说明</td>
+<td>点击「同意退货」，核对弹窗及实际提交的退货说明，确认平台进入已同意退货的后续阶段</td>
+<td>证据为同意退货弹窗和成功示意。结果未知先回读当前阶段，已同意就保留结果。需补填且无法确认内容时转人工</td>
+</tr>
+<tr>
+<td>买家已寄出且有退货物流轨迹</td>
+<td>拼多多售后详情及该售后的买家退货物流</td>
+<td>执行第 5.5 节。退款成功后按第 6 节交接人工登记。发送成功后标记 Agent 完成</td>
+<td>证据为买家退货轨迹、退款动作及结果、钉钉发送记录；通知失败保留退款成功事实，恢复只处理通知</td>
+</tr>
+</tbody>
+</table></div>
+<p>退货物流按买家已寄出且该售后存在轨迹判断。仓库验货及退货登记由后续业务流程处理。</p>
+<p><strong>图 10 退货退款售后详情入口</strong></p>
+<p><img alt="图 10 退货退款售后详情入口" src="PRD截图/10_退货退款售后详情入口.jpg" /></p>
+<p><strong>图 11 申请退货退款的原因和金额区域</strong></p>
+<p><img alt="图 11 申请退货退款的原因和金额区域" src="PRD截图/11_申请退货退款的原因和金额区域.jpg" /></p>
+<p><strong>图 12 同意退货操作入口</strong></p>
+<p><img alt="图 12 同意退货操作入口" src="PRD截图/12_同意退货操作入口.jpg" /></p>
+<p><strong>图 13 同意退货弹窗及退货说明</strong></p>
+<p><img alt="图 13 同意退货弹窗及退货说明" src="PRD截图/13_同意退货弹窗及退货说明.jpg" /></p>
+<p><strong>图 14 同意退货后的平台状态示意</strong></p>
+<p><img alt="图 14 同意退货后的平台状态示意" src="PRD截图/14_同意退货后的平台状态示意.jpg" /></p>
+<h3>5.5 退款共用步骤（CHG-02、CHG-03、CHG-04、CHG-06）</h3>
+<p><strong>第 1 步判断条件</strong>为命中第 4 节对应退款分支，前置步骤已核验，拼多多当前仍允许执行退款。</p>
+<p>在拼多多同一售后详情核对订单、售后号、申请金额、物流及最新状态，进入「同意退款」或该分支实际退款确认入口。核对确认信息后提交，回读同一售后的退款成功状态及可取得的结果标识。历史图包含退货退款的同意退款与结果示意，未发货及已发货仅退款的连续成功证据由联调补齐。提交结果未知时按第 7 节只读核查。</p>
+<p><strong>图 15 买家退货轨迹及同意退款入口</strong></p>
+<p><img alt="图 15 买家退货轨迹及同意退款入口" src="PRD截图/15_买家退货轨迹及同意退款入口.jpg" /></p>
+<p><strong>图 16 同意退款确认弹窗</strong></p>
+<p><img alt="图 16 同意退款确认弹窗" src="PRD截图/16_同意退款确认弹窗.jpg" /></p>
+<p><strong>图 17 退货退款提交后的页面结果示意</strong></p>
+<p><img alt="图 17 退货退款提交后的页面结果示意" src="PRD截图/17_退货退款提交后的页面结果示意.jpg" /></p>
+<h2>6. 人工接管与通知（CHG-05）</h2>
+<p>通知发送到「喜佑客服对接群」，逐一 @菀初、@星璇、@玖悦。群和成员使用已联调的受控标识映射。沿用喜佑天猫通知信息结构，改用拼多多上下文。确认实际存在的处理记录入口后可随消息提供入口。</p>
+<pre><code class="language-text">【喜佑-拼多多｜需人工处理】
+店铺：{店铺}
+订单号／售后号：{订单号}／{售后号}
+场景／阶段：{场景}／{阶段}
+本次申请金额：{本次申请退款金额}
+主要原因：{转人工原因}
+已执行动作与结果：{动作及核验结果}
+平台剩余处理时间：{剩余时间或无法确认}
+@菀初 @星璇 @玖悦
+</code></pre>
+<p>退款成功后的交接将主要原因写为「退款已成功，待登记退货工单」。退款结果未知的交接须写明结果未知及先核查原提交结果的提示。每次交接只产生一条业务通知，重复扫描和无人响应沿用原事件。自动退款成功且没有后续交接的任务仅记录执行结果。</p>
+<p>通知成功以指定群实际发送成功和指定人员正确 @ 为准，保存对应消息标识或可查记录。退款后登记场景以退款成功记录和通知成功记录作为 Agent 完成证据。 该场景实际送达和三人 @ 的截图由联调补齐。</p>
+<h2>7. 自动执行契约、状态与恢复（CHG-06）</h2>
+<p>执行器只根据第 4 节的固定条件调用已授权工具。每次写操作前重读售后状态与关键条件，若已变化则重新判断。处理截止时间无法可靠读取时转人工。已发出取消消息或已创建拦截工单后，如果物流变化导致原前置动作与当前分支不再匹配，则带原动作证据转人工。以店铺 ID 和售后编号识别任务，按售后阶段及动作类型记录独立执行结果。同一任务的重扫、并发和重启复用已核验成功的步骤。人工已接管的售后只读同步，保留客服对后续动作的处理权。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>业务状态</th>
+<th>建议枚举</th>
+<th>进入和退出</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>待执行／执行中</td>
+<td><code>pending</code>／<code>running</code></td>
+<td>进入待处理范围后判断，按步骤核验成功、失败或未知</td>
+</tr>
+<tr>
+<td>已同意退货，等待买家</td>
+<td><code>waiting_return</code></td>
+<td>平台确认同意退货，待后续进入退款判断阶段</td>
+</tr>
+<tr>
+<td>待发人工通知</td>
+<td><code>handoff_pending</code></td>
+<td>已确定人工接管，原退款或拦截结果单独保留，发送成功后进入对应终态</td>
+</tr>
+<tr>
+<td>已交接</td>
+<td><code>handed_off</code></td>
+<td>退款前或拦截后转人工且通知已发送，Agent 交接结束</td>
+</tr>
+<tr>
+<td>Agent 完成</td>
+<td><code>completed</code></td>
+<td>仅退款核验成功，或退货退款核验成功且登记通知发送成功</td>
+</tr>
+<tr>
+<td>外部结果待核验</td>
+<td><code>result_unknown</code></td>
+<td>保留动作请求关联和证据，先只读核实原结果，按接管规则处理</td>
+</tr>
+<tr>
+<td>平台终止</td>
+<td><code>closed</code></td>
+<td>已撤销、关闭或已经人工完成且没有 Agent 待交接动作，记录平台结果和完成主体</td>
+</tr>
+</tbody>
+</table></div>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>异常</th>
+<th>恢复行为</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>群消息或班牛工单明确失败</td>
+<td>记录失败，停止后续退款并转人工。通知中带失败步骤和原始结果</td>
+</tr>
+<tr>
+<td>班牛或取消消息提交后超时</td>
+<td>核查原工单或原消息。查到成功则复用，在发生人工交接前可按最新售后状态续行；仍未知时转人工</td>
+</tr>
+<tr>
+<td>退款或同意退货提交后结果未知</td>
+<td>只读核查同一售后并转人工。记录待核实动作，保留此前成功的拦截或取消消息</td>
+</tr>
+<tr>
+<td>人工通知失败或结果未知</td>
+<td>保留已执行结果及同一通知事件。查到已发送则补记成功，确认未送达时对原事件重试；持续失败时保留人工交接异常供运营处理</td>
+</tr>
+<tr>
+<td>重复扫描、跨日恢复或并发</td>
+<td>按任务身份串行核查步骤记录。已成功的退款、拦截和消息继续使用原结果</td>
+</tr>
+<tr>
+<td>登录失效、权限不足、页面变化或任务暂停</td>
+<td>停止受影响的写操作，保留执行断点。恢复权限或配置后，先复核当前平台状态及是否已被人工接管</td>
+</tr>
+</tbody>
+</table></div>
+<h2>8. 数据与权限</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>对象／字段</th>
+<th>类型</th>
+<th>来源及使用规则</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>店铺 ID、店铺名称、订单号、售后编号</td>
+<td>string</td>
+<td>拼多多。店铺 ID 校验白名单，售后编号与店铺 ID 确定任务归属。钉钉取消消息使用订单号</td>
+</tr>
+<tr>
+<td>售后类型、阶段、状态、申请原因</td>
+<td>enum／string</td>
+<td>拼多多详情。按真实值映射，当前状态每次写前复读</td>
+</tr>
+<tr>
+<td>本次申请退款金额</td>
+<td>decimal</td>
+<td>拼多多当前售后单申请退款金额，按人民币元比较。涉及阈值或退款动作时须能可靠读取</td>
+</tr>
+<tr>
+<td>发货状态、物流状态、退货物流与轨迹</td>
+<td>enum／string／记录集合</td>
+<td>拼多多订单和售后详情。发货物流与买家退货物流分别关联，实际字段及轨迹状态联调核验</td>
+</tr>
+<tr>
+<td>平台处理截止时间、剩余时间</td>
+<td>datetime／duration</td>
+<td>拼多多售后倒计时或可核验的截止时间，用于临期优先和通知</td>
+</tr>
+<tr>
+<td>班牛工单标识、订单关联、创建结果</td>
+<td>string／enum</td>
+<td>班牛可核验的工单号或等价标识、输入对象及结果</td>
+</tr>
+<tr>
+<td>钉钉通知对象、消息标识、投递状态</td>
+<td>string／enum</td>
+<td>指定群及成员的受控映射，保存已确认发送、失败或未知</td>
+</tr>
+<tr>
+<td>步骤、执行时间、结果、失败原因和核验证据</td>
+<td>enum／datetime／string</td>
+<td>Agent 执行记录，关联原售后及动作。记录前置成功、退款成功和人工交接各自的时间和结果</td>
+</tr>
+</tbody>
+</table></div>
+<p>店铺和业务线按授权隔离。凭据、会话和身份映射由受控配置管理。执行日志、截图与群消息仅保留任务核验和接管所需信息。自动化使用具备当前操作权限的账号，平台登录验证或风控由授权人员处理。</p>
+<h2>9. 技术评审与依赖</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>项目</th>
+<th>联调核验</th>
+<th>未通过时的影响</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>拼多多</td>
+<td>开发核验三家店标识、阶段、物流来源、金额取值、平台截止以及同意退货和退款结果。覆盖三类售后</td>
+<td>对应分支无法可靠判断或核验资金结果</td>
+</tr>
+<tr>
+<td>取消发货群</td>
+<td>开发核验外部群投递权限、工单助手真实 @、订单号格式及成功信号</td>
+<td>未发货自动退款链路无法放行</td>
+</tr>
+<tr>
+<td>凯昌班牛</td>
+<td>开发核验新建入口、订单与物流关联、拦截和拒收指令映射、创建成功及结果查询</td>
+<td>依赖拦截的自动分支无法放行</td>
+</tr>
+<tr>
+<td>人工接管群</td>
+<td>开发核验群与三位人员标识、去重和发送结果、通知失败的运营查看路径</td>
+<td>人工通知及退款后交接完成无法可靠核验</td>
+</tr>
+<tr>
+<td>执行能力</td>
+<td>开发验证现有任务记录、隔离、暂停和恢复能力能否承接本模块</td>
+<td>对应能力按本 PRD 的行为契约评审和联调</td>
+</tr>
+<tr>
+<td>看板数据</td>
+<td>开发核验任务首次创建时间、自动完成时间、钉钉通知成功时间，以及人工完成结果与时间的来源和售后关联</td>
+<td>缺少可信人工结果时，该售后保持未完成。数据查询失败按第 11.1 节显示</td>
+</tr>
+</tbody>
+</table></div>
+<h2>10. 开发自测与验收</h2>
+<p>开发负责正常、边界、异常、权限、自测回归及留证。资金动作以获授权的测试范围为准。以下用例中的金额和分支均用于构造验证。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>编号</th>
+<th>关联</th>
+<th>前置与操作</th>
+<th>可观察结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>AC-01</td>
+<td>CHG-01</td>
+<td>扫描授权三店、非授权店和空任务</td>
+<td>三店售后按周期进入；非授权店无写操作；无待处理单时仅保留扫描结果</td>
+</tr>
+<tr>
+<td>AC-02</td>
+<td>CHG-01、CHG-05</td>
+<td>提供剩余 2 小时整、少于 2 小时及大于 2 小时且符合退款条件的售后</td>
+<td>前两者优先转人工，后一单进入业务判断</td>
+</tr>
+<tr>
+<td>AC-03</td>
+<td>CHG-02</td>
+<td>未发货，钉钉正确投递并 @工单助手</td>
+<td>只有投递核验成功后才提交一次退款，拼多多结果可查</td>
+</tr>
+<tr>
+<td>AC-04</td>
+<td>CHG-02、CHG-06</td>
+<td>取消发货发送失败或投递状态未知</td>
+<td>无退款提交，保留原因和任务证据并按恢复规则交接</td>
+</tr>
+<tr>
+<td>AC-05</td>
+<td>CHG-03</td>
+<td>在途未派件及已拒收各一单，其他原因，分别为 1,000 元及以上</td>
+<td>各创建一次拦截，核验成功后各提交一次退款</td>
+</tr>
+<tr>
+<td>AC-06</td>
+<td>CHG-03</td>
+<td>派件中及到驿站各一单，其他原因</td>
+<td>各创建一次拦截，创建成功后转人工，无退款提交</td>
+</tr>
+<tr>
+<td>AC-07</td>
+<td>CHG-03</td>
+<td>已退回，其他原因，申请金额高于 1,000 元</td>
+<td>直接退款，班牛无新建工单</td>
+</tr>
+<tr>
+<td>AC-08</td>
+<td>CHG-03</td>
+<td>已签收且为其他原因，分别申请 49.99 元和 50 元</td>
+<td>前者退款，后者转人工</td>
+</tr>
+<tr>
+<td>AC-09</td>
+<td>CHG-03、CHG-05</td>
+<td>已签收 49.99 元但原因不匹配，另测物流状态冲突</td>
+<td>两单均转人工，退款和拦截提交为零</td>
+</tr>
+<tr>
+<td>AC-10</td>
+<td>CHG-03、CHG-06</td>
+<td>班牛创建失败或响应丢失</td>
+<td>当前不提交退款；结果未知时只读核验原工单，重扫不重复创建</td>
+</tr>
+<tr>
+<td>AC-11</td>
+<td>CHG-04</td>
+<td>退货申请分别为其他原因、不想要了和其他未列原因</td>
+<td>前两笔在金额达标时只同意退货，第三笔转人工</td>
+</tr>
+<tr>
+<td>AC-12</td>
+<td>CHG-04</td>
+<td>在同意退货和同意退款阶段分别测试 999.99 元、1,000 元及超过 1,000 元</td>
+<td>未达门槛且其余条件符合时执行阶段动作；达到或超过门槛转人工</td>
+</tr>
+<tr>
+<td>AC-13</td>
+<td>CHG-04</td>
+<td>买家尚未寄出，另测已经寄出但无可用轨迹</td>
+<td>前者处于待买家阶段；后者转人工，两者均无退款提交</td>
+</tr>
+<tr>
+<td>AC-14</td>
+<td>CHG-04、CHG-05</td>
+<td>买家已寄出有轨迹，退款金额达标，通知正确送达</td>
+<td>退款成功后发送一次登记通知，正确 @ 三人并标记 Agent 完成</td>
+</tr>
+<tr>
+<td>AC-15</td>
+<td>CHG-04、CHG-06</td>
+<td>退款成功，登记通知发送失败或结果未知，重扫并恢复</td>
+<td>保留退款成功；仅核查或恢复原通知，成功投递后才完成，累计只提交一次退款</td>
+</tr>
+<tr>
+<td>AC-16</td>
+<td>CHG-05</td>
+<td>人工接管后重复扫描或无人响应</td>
+<td>原发送事件可查，无新增业务通知或自动退款</td>
+</tr>
+<tr>
+<td>AC-17</td>
+<td>CHG-01、CHG-06</td>
+<td>待处理订单在提交前被人工退款、撤销或金额发生变化</td>
+<td>先复核平台最新状态，已结束时停止；条件变化则重新判断</td>
+</tr>
+<tr>
+<td>AC-18</td>
+<td>CHG-06</td>
+<td>退款提交后断网，跨日重启及并发再次扫描</td>
+<td>先核查原售后结果，资金动作累计提交一次，原证据可追溯</td>
+</tr>
+<tr>
+<td>AC-19</td>
+<td>CHG-06</td>
+<td>模拟未授权店铺、登录失效、暂停或群 @ 配置缺失</td>
+<td>停止对应写动作并记录原因，恢复后从可验证步骤继续</td>
+</tr>
+<tr>
+<td>AC-20</td>
+<td>CHG-01、CHG-06</td>
+<td>待退款售后截止时间无法读取，另测取消通知发出后才核得订单已发货</td>
+<td>两单均转人工。第二单交接带原取消消息结果，暂停退款与拦截写操作</td>
+</tr>
+<tr>
+<td>AC-21</td>
+<td>CHG-07</td>
+<td>北京时间跨日后打开看板，切换店铺、场景和近 7 天，再使用明细筛选和分页</td>
+<td>默认日期为北京时间今日。顶部筛选联动六项指标、趋势、场景与明细。明细筛选或翻页时，顶部指标和趋势保持当前统计范围</td>
+</tr>
+<tr>
+<td>AC-22</td>
+<td>CHG-07</td>
+<td>自定义分别含 1、31、32、180、181 天，包含跨周与跨月的首尾不完整区间</td>
+<td>用对应日／周／月粒度，今日只显示一个数据点；首尾按实际纳入的日期裁切，悬浮展示实际日期范围与单量</td>
+</tr>
+<tr>
+<td>AC-23</td>
+<td>CHG-07</td>
+<td>同一售后跨日经历同意退货、重复扫描及退款；区间中有零单日期</td>
+<td>仅在首次创建所在区间计 1 单。零单区间显示 0，趋势各区间单量之和等于进入自动化单量。筛选结果为空时显示空态</td>
+</tr>
+<tr>
+<td>AC-24</td>
+<td>CHG-07</td>
+<td>退货退款成功但通知未知，随后确认通知成功；另一单退款前转人工并随后取得人工完成结果</td>
+<td>前一单在通知确认前计入尚未完成，确认后计入纯自动完成与自动化率。后一单在人工完成证据取得后计入人工完成。两单均各计一次</td>
+</tr>
+<tr>
+<td>AC-25</td>
+<td>CHG-07</td>
+<td>今日与历史日期来回切换；设置一单昨天创建今天完成</td>
+<td>时段图今日显示零点至查询时刻，历史日期显示最近 24 小时，按完成时间分小时。昨天创建的单可出现在今日时段图，其业务量归昨天</td>
+</tr>
+<tr>
+<td>AC-26</td>
+<td>CHG-07</td>
+<td>模拟刷新失败、查询成功但结果为空和无访问权限</td>
+<td>更新失败保留上次成功结果及更新时间并提示；空结果按空态显示，自动化率显示「—」；无权限时展示对应提示</td>
+</tr>
+</tbody>
+</table></div>
+<h2>11. 喜佑-拼多多看板（CHG-07）</h2>
+<h3>11.1 页面、筛选与反馈</h3>
+<p>作为现有用户服务平台的只读子看板，页面名称为「喜佑-拼多多」。界面与交互以<a href="index.html#prototype" target="_top">看板原型 V1.0</a>为参考。页面依次显示日期与筛选、六项指标、业务量趋势、处理时段分布、业务场景分布和订单明细。</p>
+<ul>
+<li>进入页面默认选中「今日」，取北京时间当日。支持今日、近 7 天、近 30 天和自定义日期。日期首尾均含当天。无效日期提示用户并保留上次有效结果。</li>
+<li>店铺默认全部，可选第 3 节三家店。场景默认全部，可选未发货退款、已发货退款、退货退款。顶部日期、店铺及场景联动指标、趋势、场景分布与明细，处理时段分布采用第 11.4 节规则。</li>
+<li>明细可按处理状态、处理结果筛选。变更筛选回到第一页，每页 8 条，按首次创建时间倒序。明细筛选与翻页仅更新明细。</li>
+<li>刷新使用当前筛选，成功后更新最近更新时间。区分加载、空结果、无权限和刷新失败。刷新失败保留上次成功结果及时间并提示。</li>
+</ul>
+<h3>11.2 任务粒度与指标</h3>
+<p>以「店铺 ID＋售后编号」标识唯一任务。日期归属取 Agent 首次创建任务的北京时间，结果取查询时最新状态。同意退货、寄回后退款、通知、重复扫描和跨日恢复共用同一售后任务。完成分类互斥。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>指标</th>
+<th>统计口径</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>进入自动化单量</td>
+<td>日期、店铺及场景筛选范围内的去重售后任务数，含进入自动化后直接转人工、等待、异常和已完成任务</td>
+</tr>
+<tr>
+<td>Agent 纯自动完成</td>
+<td>按第 2 节核验已完成的自动化任务数。仅退款按退款成功时间完成。退货退款按退款成功且登记通知发送成功时完成，后续登记由客服处理</td>
+</tr>
+<tr>
+<td>人工完成</td>
+<td>退款前交由人工，且取得可信人工实际处理结果及完成时间的售后任务数</td>
+</tr>
+<tr>
+<td>已完成总量</td>
+<td>Agent 纯自动完成＋人工完成</td>
+</tr>
+<tr>
+<td>尚未完成</td>
+<td>进入自动化单量－已完成总量。含仅同意退货、已交接待人工处理、退款成功但登记通知待核验、执行异常，以及没有有效完成证据的终止单</td>
+</tr>
+<tr>
+<td>自动化率</td>
+<td>Agent 纯自动完成÷进入自动化单量×100%，保留 1 位小数。分母为 0 显示「—」</td>
+</tr>
+</tbody>
+</table></div>
+<h3>11.3 所选时段业务量趋势</h3>
+<p>趋势显示选定日期、店铺、场景范围内，每个时间区间<strong>新进入自动化的售后单量</strong>。按任务首次创建时间归属，取北京时间。查询覆盖起始日 00:00（含）到结束日次日 00:00（不含），每个售后在首次创建对应的区间计 1 单。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>所选日期跨度（含首尾）</th>
+<th>展示粒度</th>
+<th>图上区间</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1～31 天</td>
+<td>按日</td>
+<td>每个自然日一个点。默认「今日」显示一个点</td>
+</tr>
+<tr>
+<td>32～180 天</td>
+<td>按周</td>
+<td>周一至周日为一周。首尾周按所选日期裁切</td>
+</tr>
+<tr>
+<td>181 天及以上</td>
+<td>按月</td>
+<td>按自然月汇总。首尾月按所选日期裁切</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>横轴按时间先后排列，纵轴显示单量。图上注明日／周／月粒度。悬浮显示实际纳入的日期或起止日期及去重单量。比如日期范围从周三开始，首个周点统计当天至周日，悬浮显示该段实际日期。</li>
+<li>有任务的筛选结果按连续区间绘图，中间无任务的区间显示 0。整个筛选范围没有任务时显示「所选范围暂无业务数据」。</li>
+<li>各区间单量之和等于同一筛选范围的「进入自动化单量」。售后进入等待、转人工、退款完成或补记通知结果时，原业务量点保持首次创建归属。</li>
+</ul>
+<h3>11.4 处理时段、场景分布与明细</h3>
+<ul>
+<li><strong>处理时段分布</strong>按北京时间的实际完成时间分小时，分为 Agent 纯自动完成和人工完成，悬浮显示小时区间、两类数量和合计。日期选中今日时，取今日 00:00 至查询时刻。其他日期范围下取查询时刻向前滚动 24 小时。两种视图均跟随店铺与场景筛选，并显示实际统计时段。跨日时包含窗口内完成的售后，业务量仍按首次创建日期归属。</li>
+<li><strong>场景分布</strong>展示三类场景的进入自动化单量与占比，比例为该场景去重单量÷当前筛选的进入自动化总量，保留 1 位小数。总量为 0 时，场景卡片显示 0 单、0.0%。进入自动化与已完成指标的业务类型拆分沿用各自指标的任务范围，拆分总量为 0 时占比显示「—」。</li>
+<li><strong>订单明细</strong>展示售后号、订单号、店铺、场景与阶段、申请金额、处理状态、处理结果、首次创建时间与实际完成时间。无完成时间显示「—」。退货退款且登记通知发送成功时结果显示「退款成功，已通知人工登记」。退款成功而尚未核验通知时显示相应待核验或异常结果。</li>
+</ul>
+<h2>12. 交付状态</h2>
+<p>可提交研发评审。第 9 节列出的平台字段、权限、投递结果和关键步骤成功信号，需在对应分支联调中逐项验证并留证。</p></article></div></main><script>const button=document.getElementById('export-md'),status=document.getElementById('export-status');button.addEventListener('click',async()=>{if(button.disabled)return;button.disabled=true;status.textContent='';try{const r=await fetch('喜佑拼多多退款Agent_PRD_V1.0.md');if(!r.ok)throw new Error('HTTP '+r.status);const url=URL.createObjectURL(await r.blob());const a=document.createElement('a');a.href=url;a.download='喜佑拼多多退款Agent_PRD_V1.0.md';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);status.textContent='Markdown 已下载';}catch(e){status.textContent='下载失败，请稍后重试';}finally{button.disabled=false;}});</script><script>
+const headings=[...document.querySelectorAll('.markdown-body h2,.markdown-body h3')];
+headings.forEach((heading,i)=>{if(!heading.id)heading.id='subsection-'+i;});
+for(const id of ['toc','mobile-toc-list']){const list=document.getElementById(id);for(const heading of headings){const item=document.createElement('li');item.className='level-'+heading.tagName.slice(1);const link=document.createElement('a');link.href='#'+heading.id;link.textContent=heading.textContent;link.dataset.target=heading.id;item.appendChild(link);list.appendChild(item);}}
+let activeId='';function updateToc(){if(!document.documentElement.getBoundingClientRect().height)return;let current=headings[0];for(const heading of headings){if(heading.getBoundingClientRect().top<=60)current=heading;else break;}if(!current||activeId===current.id)return;activeId=current.id;document.querySelectorAll('.toc-list a').forEach(link=>link.classList.toggle('active',link.dataset.target===activeId));const link=document.querySelector('#toc a.active'),nav=document.querySelector('.sidebar');if(link&&nav){const a=link.getBoundingClientRect(),b=nav.getBoundingClientRect();if(a.top<b.top+40||a.bottom>b.bottom-12)nav.scrollTop+=a.top-b.top-nav.clientHeight/2;}}
+window.addEventListener('scroll',updateToc,{passive:true});new ResizeObserver(updateToc).observe(document.documentElement);updateToc();
+</script><script src="assets/mermaid.min.js"></script><script>
+(async()=>{const code=document.querySelector('code.language-mermaid');if(!code)return;const pre=code.parentElement;try{mermaid.initialize({startOnLoad:false,securityLevel:'strict',theme:'base',themeVariables:{primaryColor:'#FFF1F2',primaryTextColor:'#1D232B',primaryBorderColor:'#D9353F',lineColor:'#737D8B',secondaryColor:'#F3F5F7',tertiaryColor:'#FFFFFF',fontFamily:'Microsoft YaHei, sans-serif',fontSize:'14px'},flowchart:{useMaxWidth:false,htmlLabels:false,curve:'basis',nodeSpacing:24,rankSpacing:36}});const result=await mermaid.render('xiyou-pdd-main-flow',code.textContent);const panel=document.createElement('div');panel.className='flowchart-panel';panel.setAttribute('role','img');panel.setAttribute('aria-label','喜佑拼多多退款 Agent 主流程图');panel.innerHTML=result.svg;const svg=panel.querySelector('svg'),view=svg.viewBox.baseVal;svg.style.width=Math.max(700,Math.min(view.width,1100))+'px';svg.style.height='auto';pre.replaceWith(panel);}catch(e){pre.insertAdjacentHTML('beforebegin','<p role="status">流程图加载失败，以下保留流程源码。</p>');}})();
+</script></body></html>
