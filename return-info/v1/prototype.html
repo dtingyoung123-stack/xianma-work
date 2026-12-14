@@ -1908,6 +1908,7 @@ table.data-table tbody tr:hover td.col-sticky { background: #FAFBFC; }
           <div class="toolbar">
             <div class="toolbar-left">
               <button class="btn btn-primary" onclick="openCustomsModal()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>新建异常登记</button>
+              <button class="btn" onclick="openCustomsImportModal()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>批量导入</button>
               <button class="btn" onclick="renderCustomsTable();showToast('已刷新海关异常订单')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>刷新</button>
               <button class="btn" id="btnToggleCsFilter" onclick="toggleCsFilter()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>筛选</button>
               <button class="btn" onclick="showToast('正在导出 海关异常订单登记.xlsx')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>导出</button>
@@ -2321,6 +2322,61 @@ table.data-table tbody tr:hover td.col-sticky { background: #FAFBFC; }
       <button class="btn" onclick="closeModal('customsModal')">取消</button>
       <button class="btn btn-primary" onclick="submitCustomsForm(false)">提交</button>
       <button class="btn btn-soft" id="btnCsSubmitNew" onclick="submitCustomsForm(true)">提交并新建</button>
+    </div>
+  </div>
+</div>
+
+<!-- 弹窗 6.5：批量导入海关异常订单（仅 3 个基础字段，支持下载模板与部分导入） -->
+<div class="modal-backdrop" id="customsImportModal">
+  <div class="modal" style="width:680px;max-width:94vw;">
+    <div class="modal-header">
+      <div class="modal-title">批量导入海关异常订单</div>
+      <button class="modal-close" onclick="closeModal('customsImportModal')">×</button>
+    </div>
+    <div class="modal-body" style="display:flex;flex-direction:column;gap:14px;">
+      <div class="form-section" style="background:var(--gray-25);margin-bottom:0;">
+        <div class="form-section-title" style="margin-bottom:8px;">
+          <span>第一步：下载标准导入模板</span>
+          <button class="btn btn-soft" style="height:28px;font-size:12px;" onclick="downloadCustomsTemplate()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>下载导入模板（.xlsx）
+          </button>
+        </div>
+        <div style="font-size:12px;color:var(--gray-600);line-height:1.7;">
+          · 模板包含 3 个必填列：<strong>订单号</strong>、<strong>异常情况</strong>、<strong>店铺</strong>（须命中 46 家指定店铺清单；先马处理 3 字段不参与导入）。<br>
+          · <strong>部分导入策略</strong>：校验通过的合法行直接写入列表；失败或重复行自动跳过，支持下载「错误明细」修正后补传。<br>
+          · <strong>组合防重规则</strong>：仅拦截「订单号 + 异常情况 + 店铺」三者完全一致的重复行；同一订单号可登记不同异常情况。
+        </div>
+      </div>
+
+      <div class="form-section" style="margin-bottom:0;">
+        <div class="form-section-title" style="margin-bottom:10px;">
+          <span>第二步：上传填好的导入文件</span>
+          <span style="font-size:12px;color:var(--gray-500);font-weight:400;">支持 .xlsx / .xls / .csv，单次建议 ≤ 500 行</span>
+        </div>
+        <div style="border:1.5px dashed var(--gray-300);border-radius:8px;padding:18px;text-align:center;background:#fff;">
+          <input type="file" id="csImportFileInput" accept=".csv,.xlsx,.xls" style="display:none;" onchange="handleCustomsFileChange(this)">
+          <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">
+            <button class="btn btn-primary" onclick="document.getElementById('csImportFileInput').click()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>选择文件上传
+            </button>
+            <button class="btn" onclick="runCustomsImportDemo()">一键模拟导入（3 合法 + 1 店铺非法 + 1 重复）</button>
+          </div>
+          <div style="font-size:12px;color:var(--gray-400);margin-top:8px;">选择本地 CSV 文件可真实解析校验；或点击右侧按钮快速演示部分导入与错误明细下载</div>
+        </div>
+      </div>
+
+      <div id="csImportResultBox" style="display:none;">
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:8px;background:var(--gray-50);border:1px solid var(--gray-200);margin-bottom:10px;">
+          <div style="font-size:13px;color:var(--gray-800);">
+            导入完成：成功写入 <strong id="csImpOkCnt" style="color:#16a34a;">0</strong> 条，跳过失败 <strong id="csImpErrCnt" style="color:var(--brand);">0</strong> 条
+          </div>
+          <button class="btn" id="btnDownloadCsErrors" style="height:28px;font-size:12px;display:none;" onclick="downloadCustomsImportErrors()">下载错误明细（.xlsx）</button>
+        </div>
+        <div id="csImportErrTableWrap" style="max-height:170px;overflow:auto;border:1px solid var(--gray-200);border-radius:6px;display:none;"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-primary" onclick="closeModal('customsImportModal')">完成</button>
     </div>
   </div>
 </div>
@@ -3710,6 +3766,154 @@ function submitCustomsForm(andNew) {
   renderCustomsTable();
   if (andNew) clearCustomsForm();
   else closeModal('customsModal');
+}
+
+let lastCustomsImportErrors = [];
+
+function openCustomsImportModal() {
+  lastCustomsImportErrors = [];
+  document.getElementById('csImportResultBox').style.display = 'none';
+  document.getElementById('csImportErrTableWrap').style.display = 'none';
+  document.getElementById('btnDownloadCsErrors').style.display = 'none';
+  const fi = document.getElementById('csImportFileInput');
+  if (fi) fi.value = '';
+  openModal('customsImportModal');
+}
+
+function downloadCustomsTemplate() {
+  const bom = '\uFEFF';
+  const csv = bom + '订单号,异常情况,店铺\n5127894001199000101,海关抽查：包裹待查验预计延迟3天,SEMAL 海外旗舰店\n';
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = '海关异常订单导入模板.csv';
+  a.click();
+  URL.revokeObjectURL(a.href);
+  showToast('已下载导入模板（正式上线提供内置46家店铺下拉校验的 .xlsx 模板）');
+}
+
+function handleCustomsFileChange(input) {
+  const file = input.files && input.files[0];
+  if (!file) return;
+  if (file.name.toLowerCase().endsWith('.csv')) {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const lines = (e.target.result || '').replace(/^\uFEFF/, '').split(/\r?\n/).filter(l => l.trim());
+      if (lines.length < 2) { showToast('文件内容为空，请按模板填写后上传'); return; }
+      const rows = lines.slice(1).map((line, idx) => {
+        const cols = line.split(',').map(s => s.trim().replace(/^"|"$/g, ''));
+        return { rowNo: idx + 2, orderNo: cols[0] || '', issue: cols[1] || '', shop: cols[2] || '' };
+      });
+      processCustomsImportRows(rows, file.name);
+    };
+    reader.readAsText(file, 'utf-8');
+  } else {
+    showToast(`已读取 ${file.name}，演示环境使用模拟样例展示部分导入校验`);
+    runCustomsImportDemo(file.name);
+  }
+}
+
+function runCustomsImportDemo(fileName) {
+  const firstExisting = customsRecords[0] || { orderNo: '5517214288058899112', issue: '海关抽查：包裹被布控查验，预计延迟 3-5 个工作日放行', shop: 'SEMAL 海外旗舰店' };
+  const sampleRows = [
+    { rowNo: 2, orderNo: '5127894001201000881', issue: '超箱规发不出：单笔订购 10 瓶需分箱重拍', shop: 'LUMO 海外旗舰店' },
+    { rowNo: 3, orderNo: firstExisting.orderNo, issue: '年额度超额：需更换订购人身份信息（同单不同异常允许导入）', shop: firstExisting.shop },
+    { rowNo: 4, orderNo: '261214-884512309876102', issue: '海关抽查：等待清关放行', shop: 'CUIXO 官方海外旗舰店' },
+    { rowNo: 5, orderNo: '261214-991000223344551', issue: '海关抽查：缺申报要素', shop: 'SEMAL旗舰店（非法名称）' },
+    { rowNo: 6, orderNo: firstExisting.orderNo, issue: firstExisting.issue, shop: firstExisting.shop }
+  ];
+  processCustomsImportRows(sampleRows, fileName || '海关异常批量导入演示.xlsx');
+}
+
+function processCustomsImportRows(rows, fileName) {
+  const actor = customsRole === 'wh' ? '保税仓-张伟' : '梦蝶';
+  const existingKeys = new Set(customsRecords.map(r => `${r.orderNo}||${r.issue}||${r.shop}`));
+  const okList = [];
+  const errList = [];
+
+  rows.forEach(item => {
+    const orderNo = (item.orderNo || '').trim();
+    const issue = (item.issue || '').trim();
+    const shop = (item.shop || '').trim();
+    const reasons = [];
+    if (!orderNo) reasons.push('订单号为空');
+    if (!issue) reasons.push('异常情况为空');
+    if (!shop) reasons.push('店铺为空');
+    else if (!warehouseShops.includes(shop)) reasons.push(`店铺「${shop}」不在46家指定清单内`);
+    const key = `${orderNo}||${issue}||${shop}`;
+    if (!reasons.length && existingKeys.has(key)) reasons.push('与系统或同批记录重复（订单号+异常情况+店铺完全一致）');
+
+    if (reasons.length) {
+      errList.push({ rowNo: item.rowNo, orderNo, issue, shop, reason: reasons.join('；') });
+    } else {
+      existingKeys.add(key);
+      okList.push({ orderNo, issue, shop });
+    }
+  });
+
+  okList.slice().reverse().forEach((rec, i) => {
+    customsRecords.unshift({
+      id: 'C' + Date.now() + '_' + i,
+      orderNo: rec.orderNo, issue: rec.issue, shop: rec.shop,
+      handled: '', handleDate: '', remark: '',
+      creator: actor, updater: '', updatedAt: ''
+    });
+  });
+
+  if (okList.length) {
+    appendOpLog(
+      '保税仓协同-海关异常订单登记',
+      '新增',
+      `批量导入海关异常订单共 ${okList.length} 条（文件名：${fileName}）`,
+      `操作人：${actor}\n导入文件：${fileName}\n成功导入：${okList.length} 条\n跳过失败：${errList.length} 条\n导入订单号：${okList.map(x => x.orderNo).join('、')}`,
+      actor
+    );
+    renderCustomsTable();
+  }
+
+  lastCustomsImportErrors = errList;
+  document.getElementById('csImpOkCnt').textContent = okList.length;
+  document.getElementById('csImpErrCnt').textContent = errList.length;
+  document.getElementById('csImportResultBox').style.display = 'block';
+  const dlBtn = document.getElementById('btnDownloadCsErrors');
+  const wrap = document.getElementById('csImportErrTableWrap');
+  if (errList.length) {
+    dlBtn.style.display = 'inline-flex';
+    wrap.style.display = 'block';
+    wrap.innerHTML = `<table style="width:100%;border-collapse:collapse;font-size:12px;">
+      <thead><tr style="background:var(--gray-50);text-align:left;">
+        <th style="padding:7px 8px;border-bottom:1px solid var(--gray-200);">行号</th>
+        <th style="padding:7px 8px;border-bottom:1px solid var(--gray-200);">订单号</th>
+        <th style="padding:7px 8px;border-bottom:1px solid var(--gray-200);">店铺</th>
+        <th style="padding:7px 8px;border-bottom:1px solid var(--gray-200);">失败原因</th>
+      </tr></thead>
+      <tbody>${errList.map(e => `<tr>
+        <td style="padding:7px 8px;border-bottom:1px solid var(--gray-100);">第 ${e.rowNo} 行</td>
+        <td style="padding:7px 8px;border-bottom:1px solid var(--gray-100);" class="mono">${e.orderNo || '--'}</td>
+        <td style="padding:7px 8px;border-bottom:1px solid var(--gray-100);">${e.shop || '--'}</td>
+        <td style="padding:7px 8px;border-bottom:1px solid var(--gray-100);color:var(--brand);">${e.reason}</td>
+      </tr>`).join('')}</tbody>
+    </table>`;
+  } else {
+    dlBtn.style.display = 'none';
+    wrap.style.display = 'none';
+  }
+  showToast(`批量导入完成：成功 ${okList.length} 条，跳过失败 ${errList.length} 条`);
+}
+
+function downloadCustomsImportErrors() {
+  if (!lastCustomsImportErrors.length) return;
+  const bom = '\uFEFF';
+  const lines = ['订单号,异常情况,店铺,失败原因'].concat(
+    lastCustomsImportErrors.map(e => `"${e.orderNo}","${e.issue}","${e.shop}","${e.reason}"`)
+  );
+  const blob = new Blob([bom + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = '海关异常导入失败明细.csv';
+  a.click();
+  URL.revokeObjectURL(a.href);
+  showToast('已下载错误明细文件');
 }
 
 function submitCustomsHandle() {
