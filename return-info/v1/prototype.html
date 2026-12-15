@@ -1714,7 +1714,7 @@ table.data-table tbody tr:hover td.col-sticky { background: #FAFBFC; }
         <section class="overview-block">
           <div class="overview-header">
             <div class="overview-title-wrap">
-              <div class="overview-title">保税仓协同表（拼多多）</div>
+              <div class="overview-title">保税仓协同表（拼多多 / 京东）</div>
               <div class="overview-time">保税仓验收填写后，系统按「退货单号」自动回填退货台账主表的「退回数量」与「已拆封数量（残品数量）」</div>
             </div>
             <div class="overview-actions">
@@ -2135,11 +2135,11 @@ table.data-table tbody tr:hover td.col-sticky { background: #FAFBFC; }
         <div class="form-grid">
           <div class="form-row">
             <label>退回数量</label>
-            <input type="number" min="0" id="mReturnQty" placeholder="天猫取正品+残品 / 拼多多取协同表">
+            <input type="number" min="0" id="mReturnQty" placeholder="天猫取正品+残品 / 拼多多、京东取协同表">
           </div>
           <div class="form-row">
             <label>已拆封数量</label>
-            <input type="number" min="0" id="mOpenedQty" placeholder="天猫取残品 / 拼多多取协同表残品">
+            <input type="number" min="0" id="mOpenedQty" placeholder="天猫取残品 / 拼多多、京东取协同表残品">
           </div>
           <div class="form-row">
             <label>退货原因(1级)</label>
@@ -2183,9 +2183,9 @@ table.data-table tbody tr:hover td.col-sticky { background: #FAFBFC; }
       <p><strong>3. 28 天退回判定：</strong>按自然日计算 <code>用户上传退货物流单号日期 − 客户付款时间</code>，间隔 0–28 天记「是」，超过 28 天记「否」。</p>
       <p><strong>4. 多SKU拆行与汇总口径：</strong>一单多 SKU 按 SKU 规格独立拆行（一行一 SKU），每行记录并导出各自独立的巨益「申请金额」，顶部「申请退款总金额」按行直接求和；「退货单数」与「28天内退回占比」按退货单号去重计数；定时抓取按「退货单号 + SKU标识」组合判重防覆盖。</p>
       <p><strong>5. 5 个扩展字段对接与回刷：</strong><br>
-      · <strong>拼多多（退回/已拆封数量）</strong>：读取「保税仓协同表（12列）」，按退货单号关联（退回数量 ← 退回数量；已拆封数量 ← 残品数量）。<br>
+      · <strong>拼多多 / 京东（退回/已拆封数量）</strong>：读取「保税仓协同表（12列）」，按退货单号关联（退回数量 ← 退回数量；已拆封数量 ← 残品数量）。<br>
       · <strong>天猫（退回/已拆封数量）</strong>：抓取天猫国际「销退单管理 → 仓库实收」（退回数量 = 正品 + 残品；已拆封数量 = 残品；其余货损/箱损/残损不计入；多SKU/多明细分行匹配）。<br>
-      · <strong>退货原因（1/2级及说明）</strong>：仅新单首次抓取时解析一次订单备注（不随+4日回刷），固定格式 <code>退货原因：一级-二级-说明【探域备注】</code>，按前两个「-」拆分，多条取最新。<br>
+      · <strong>退货原因（1/2级及说明）</strong>：仅新单首次抓取时解析一次订单备注（不随+4日回刷），兼容天猫/拼多多 <code>退货原因：一级-二级-说明【探域备注】</code> 与京东 <code>一级：二级-说明【探域备注】</code>，多条取最新。<br>
       · <strong>回刷节奏</strong>：入表后 <strong>+4 个自然日</strong>起共追刷 <strong>3 次</strong>（例：12.9 入表 → 12.13 09:00 / 18:00 → 12.14 09:00），3 次仍未取到则主表标「待人工补录」并挂载至「异常清单」。</p>
       <p style="margin-bottom:0;"><strong>6. 异常处理：</strong>缺核心字段、付款时间晚于上传日期、巨益 OMS 匹配失败不写主表，进「异常清单」人工补录；3次追刷未取到实收同步挂载「异常清单」，主表或异常清单补好实收后自动消失，忽略仅消提醒且主表继续可编辑。</p>
     </div>
@@ -2895,7 +2895,7 @@ function renderTable() {
           <td>${srcTag}</td>
           <td class="mono">${r.regDate}</td>
           <td class="mono">${r.refundDate}</td>
-          <td><span class="tag ${r.platform === '天猫' ? 'tag-brand' : 'tag-warning'}">${r.platform}</span></td>
+          <td><span class="tag ${r.platform === '天猫' ? 'tag-brand' : (r.platform === '京东' ? 'tag-info' : 'tag-warning')}">${r.platform}</span></td>
           <td><span class="cell-ellipsis" title="${r.shop}">${r.shop}</span></td>
           <td class="mono">${r.orderNo}</td>
           <td class="mono">${r.origExpress}</td>
