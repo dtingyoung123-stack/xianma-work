@@ -1601,6 +1601,7 @@ table.data-table tbody tr:hover td.col-sticky { background: #FAFBFC; }
                 <option value="">全部</option>
                 <option value="天猫">天猫</option>
                 <option value="拼多多">拼多多</option>
+                <option value="京东">京东</option>
               </select>
             </div>
             <div class="filter-item">
@@ -2069,6 +2070,7 @@ table.data-table tbody tr:hover td.col-sticky { background: #FAFBFC; }
             <select id="mPlatform">
               <option value="天猫">天猫</option>
               <option value="拼多多">拼多多</option>
+              <option value="京东">京东</option>
               <option value="线下/其他">线下/其他</option>
             </select>
           </div>
@@ -2176,7 +2178,7 @@ table.data-table tbody tr:hover td.col-sticky { background: #FAFBFC; }
       <button class="modal-close" onclick="closeModal('ruleModal')">×</button>
     </div>
     <div class="modal-body" style="font-size:13px;line-height:1.75;color:var(--gray-700);">
-      <p style="margin-top:0;"><strong>1. 抓取范围与频次：</strong>仅覆盖 <strong>天猫、拼多多</strong>；当买家申请「退货退款」且<strong>已上传退货物流单号</strong>时纳入抓取；每日 <strong>09:00、18:00</strong> 各定时抓取一次。</p>
+      <p style="margin-top:0;"><strong>1. 抓取范围与频次：</strong>覆盖 <strong>天猫、拼多多、京东（5家POP店铺）</strong>；当买家申请「退货退款」且<strong>已上传退货物流单号</strong>时纳入抓取；每日 <strong>09:00、18:00</strong> 各定时抓取一次。</p>
       <p><strong>2. 巨益 OMS 补齐：</strong>按订单编号回查巨益 OMS，补齐平台、店铺、原订单发货「快递原单号」、退回产品（固定取「规格名称」）、退款金额（取「申请金额」）。</p>
       <p><strong>3. 28 天退回判定：</strong>按自然日计算 <code>用户上传退货物流单号日期 − 客户付款时间</code>，间隔 0–28 天记「是」，超过 28 天记「否」。</p>
       <p><strong>4. 多SKU拆行与汇总口径：</strong>一单多 SKU 按 SKU 规格独立拆行（一行一 SKU），每行记录并导出各自独立的巨益「申请金额」，顶部「申请退款总金额」按行直接求和；「退货单数」与「28天内退回占比」按退货单号去重计数；定时抓取按「退货单号 + SKU标识」组合判重防覆盖。</p>
@@ -2307,7 +2309,7 @@ table.data-table tbody tr:hover td.col-sticky { background: #FAFBFC; }
           <div class="form-row">
             <label><span class="req">*</span>店铺</label>
             <div class="xm-combo" id="cShopCombo" onclick="event.stopPropagation()">
-              <input type="text" id="cShop" placeholder="必填，输入关键词搜索 46 家店铺" autocomplete="off" onfocus="openCombo('cShop')" oninput="filterCombo('cShop')">
+              <input type="text" id="cShop" placeholder="必填，输入关键词搜索 51 家店铺" autocomplete="off" onfocus="openCombo('cShop')" oninput="filterCombo('cShop')">
               <div class="xm-combo-menu" id="cShopMenu" style="bottom:auto;top:calc(100% + 4px);"></div>
             </div>
           </div>
@@ -2342,7 +2344,7 @@ table.data-table tbody tr:hover td.col-sticky { background: #FAFBFC; }
           </button>
         </div>
         <div style="font-size:12px;color:var(--gray-600);line-height:1.7;">
-          · 模板包含 3 个必填列：<strong>订单号</strong>、<strong>异常情况</strong>、<strong>店铺</strong>（须命中 46 家指定店铺清单；先马处理 3 字段不参与导入）。<br>
+          · 模板包含 3 个必填列：<strong>订单号</strong>、<strong>异常情况</strong>、<strong>店铺</strong>（须命中 51 家指定店铺清单；先马处理 3 字段不参与导入）。<br>
           · <strong>部分导入策略</strong>：校验通过的合法行直接写入列表；失败或重复行自动跳过，支持下载「错误明细」修正后补传。<br>
           · <strong>组合防重规则</strong>：仅拦截「订单号 + 异常情况 + 店铺」三者完全一致的重复行；同一订单号可登记不同异常情况。
         </div>
@@ -2471,6 +2473,15 @@ table.data-table tbody tr:hover td.col-sticky { background: #FAFBFC; }
 // 模拟业务真实样例数据（覆盖：天猫销退单回刷、拼多多保税仓协同表同步、订单备注解析、一单多SKU拆行、同订单多次退货、人工新增、待回刷、3次未取到待补录）
 let mainRecords = [
   {
+    id: 'R100', month: '2026-12', regDate: '2026-12-14 18:00', refundDate: '2026-12-13 16:27',
+    platform: '京东', shop: 'cuixo海外官方旗舰店（POP）', orderNo: '3709459014224380',
+    origExpress: 'YT8725412046109', returnNo: 'JDVA49867429135', product: 'Cuixo美国进口高纯度深海鱼油正宗南极磷虾油120粒*4瓶',
+    amount: 2272.80, isFirstSku: true, payDate: '2026-12-11', uploadDate: '2026-12-14',
+    returnQty: '', openedQty: '', refreshState: 'pending', refreshNote: '待回刷(0/3)：预计 2026-12-18 09:00 回查保税仓协同表',
+    reason1: '质量问题', reason2: '货损问题', reasonDesc: '产地不一致', source: '自动抓取',
+    creator: '系统', updater: '', updatedAt: ''
+  },
+  {
     id: 'R101', month: '2026-12', regDate: '2026-12-05 09:00', refundDate: '2026-12-02 09:46',
     platform: '天猫', shop: '天猫国际-SEMAL海外旗舰店', orderNo: '3317214288030030994',
     origExpress: 'SF1429088712301', returnNo: '73740427741426', product: 'SEMAL磷虾油90粒-1瓶',
@@ -2557,7 +2568,7 @@ let mainRecords = [
   }
 ];
 
-// 保税仓协同表可选店铺清单（46家，支持输入模糊检索选择）
+// 保税仓协同表可选店铺清单（51家，支持输入模糊检索选择）
 const warehouseShops = [
   'SEMAL 海外旗舰店',
   'LUMO 保健食品海外旗舰店',
@@ -2604,7 +2615,12 @@ const warehouseShops = [
   'KONTA康太膳补海外旗舰店',
   'JPFJPF保健海外旗舰店',
   'JPFJPF保健食品海外旗舰店',
-  'JPFJPF健康海外旗舰店'
+  'JPFJPF健康海外旗舰店',
+  'SEMAL海外官方旗舰店（POP）',
+  'cuixo海外官方旗舰店（POP）',
+  'LUMO海外旗舰店（POP）',
+  'JPFJPF海外官方旗舰店（POP）',
+  'kozan海外旗舰店（POP）'
 ];
 
 // 拼多多保税仓协同表（12列 + 创建人/最后更新人）样例数据
@@ -3742,7 +3758,7 @@ function submitCustomsForm(andNew) {
     return;
   }
   if (!warehouseShops.includes(shop)) {
-    showToast('请从 46 家店铺下拉列表中搜索并选择有效店铺');
+    showToast('请从 51 家店铺下拉列表中搜索并选择有效店铺');
     return;
   }
   const actor = customsRole === 'wh' ? '保税仓-张伟' : '梦蝶';
@@ -3789,7 +3805,7 @@ function downloadCustomsTemplate() {
   a.download = '海关异常订单导入模板.csv';
   a.click();
   URL.revokeObjectURL(a.href);
-  showToast('已下载导入模板（正式上线提供内置46家店铺下拉校验的 .xlsx 模板）');
+  showToast('已下载导入模板（正式上线提供内置51家店铺下拉校验的 .xlsx 模板）');
 }
 
 function handleCustomsFileChange(input) {
@@ -3839,7 +3855,7 @@ function processCustomsImportRows(rows, fileName) {
     if (!orderNo) reasons.push('订单号为空');
     if (!issue) reasons.push('异常情况为空');
     if (!shop) reasons.push('店铺为空');
-    else if (!warehouseShops.includes(shop)) reasons.push(`店铺「${shop}」不在46家指定清单内`);
+    else if (!warehouseShops.includes(shop)) reasons.push(`店铺「${shop}」不在51家指定清单内`);
     const key = `${orderNo}||${issue}||${shop}`;
     if (!reasons.length && existingKeys.has(key)) reasons.push('与系统或同批记录重复（订单号+异常情况+店铺完全一致）');
 
